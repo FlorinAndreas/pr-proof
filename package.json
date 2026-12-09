@@ -1,0 +1,47 @@
+{
+  "name": "pr-proof",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open-source pull request verification bot and reporting dashboard",
+  "license": "MIT",
+  "author": "Florin Andreas",
+  "packageManager": "pnpm@10.33.4",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "scripts": {
+    "build": "pnpm -r --workspace-concurrency=1 build",
+    "dev:api": "pnpm --filter @pr-proof/api dev",
+    "dev:dashboard": "pnpm --filter @pr-proof/dashboard dev",
+    "dev:demo": "pnpm --filter @pr-proof/dashboard dev",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "vitest run",
+    "test:unit": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "pnpm --filter @pr-proof/dashboard test:e2e",
+    "action:demo": "pnpm --filter @pr-proof/action demo",
+    "cdk:synth": "pnpm --filter @pr-proof/infra synth"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.19.0",
+    "@types/node": "^22.10.0",
+    "eslint": "^9.19.0",
+    "eslint-config-prettier": "^10.0.1",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "eslint-plugin-react-refresh": "^0.4.18",
+    "globals": "^15.14.0",
+    "prettier": "^3.4.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.22.0",
+    "vitest": "^3.0.4"
+  }
+}

@@ -1,0 +1,13 @@
+version: 1
+failFast: false
+defaultTimeoutSec: 300
+
+checks:
+  - name: Lint
+    command: pnpm lint
+  - name: Typecheck
+    command: pnpm typecheck
+  - name: Unit Tests
+    command: pnpm test:unit
+  - name: Build Workspaces
+    command: pnpm build

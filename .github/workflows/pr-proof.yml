@@ -1,0 +1,51 @@
+name: pr-proof Verification
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: pr-proof-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-proof:
+    name: Run pr-proof checks and post evidence report
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build pr-proof action bundle
+        run: pnpm --filter @pr-proof/shared build && pnpm --filter @pr-proof/action build
+
+      - name: Verify PR with pr-proof (dogfood)
+        uses: ./
+        with:
+          config-path: .pr-proof.yml
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          api-url: ${{ vars.PR_PROOF_API_URL }}
+          api-key: ${{ secrets.PR_PROOF_API_KEY }}
+          dashboard-url: ${{ vars.PR_PROOF_DASHBOARD_URL }}
+          comment-on-pr: "true"
+          fail-on-error: "true"

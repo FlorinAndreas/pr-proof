@@ -1,0 +1,65 @@
+name: "pr-proof"
+description: "Run configurable verification checks on a pull request and post a single sticky evidence report comment."
+author: "Florin Andreas"
+
+branding:
+  icon: "check-circle"
+  color: "green"
+
+inputs:
+  config-path:
+    description: "Path to the .pr-proof.yml configuration file relative to the repository root."
+    required: false
+    default: ".pr-proof.yml"
+  github-token:
+    description: "GitHub token with pull-requests:write permission used to create or update the sticky PR comment."
+    required: false
+    default: "${{ github.token }}"
+  api-url:
+    description: "Optional base URL of the pr-proof API (for example, https://api.proof.florinandreas.com) to persist verification reports."
+    required: false
+    default: ""
+  api-key:
+    description: "API key sent in the x-api-key header when api-url is configured. Store this in GitHub Actions secrets."
+    required: false
+    default: ""
+  dashboard-url:
+    description: "Optional base URL of the pr-proof dashboard used to link directly from PR comments to the stored report."
+    required: false
+    default: ""
+  comment-on-pr:
+    description: "Whether to post or update the sticky verification comment on pull requests."
+    required: false
+    default: "true"
+  fail-on-error:
+    description: "Whether to fail the workflow step when one or more required checks fail or time out."
+    required: false
+    default: "true"
+  fail-on-api-error:
+    description: "Whether to fail the workflow step if sending the JSON report to api-url fails."
+    required: false
+    default: "false"
+  dry-run:
+    description: "Run all checks and produce outputs/step summary without posting a PR comment or sending reports to the API."
+    required: false
+    default: "false"
+
+outputs:
+  status:
+    description: "Overall verification outcome: passed or failed."
+  passed-count:
+    description: "Number of checks that passed."
+  failed-count:
+    description: "Number of checks that failed or timed out."
+  total-duration-ms:
+    description: "Combined duration of all executed checks in milliseconds."
+  report-json:
+    description: "JSON-serialized verification report payload."
+  report-markdown:
+    description: "Rendered markdown evidence report."
+  report-id:
+    description: "Server-assigned report ID when api-url is configured and upload succeeds."
+
+runs:
+  using: "node20"
+  main: "action/dist/index.js"

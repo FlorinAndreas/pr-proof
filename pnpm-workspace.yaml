@@ -1,0 +1,6 @@
+packages:
+  - "shared"
+  - "action"
+  - "api"
+  - "dashboard"
+  - "infra"
