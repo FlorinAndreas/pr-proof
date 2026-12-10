@@ -61,5 +61,5 @@ outputs:
     description: "Server-assigned report ID when api-url is configured and upload succeeds."
 
 runs:
-  using: "node20"
-  main: "action/dist/index.js"
+  using: "node24"
+  main: "action/dist/index.cjs"
