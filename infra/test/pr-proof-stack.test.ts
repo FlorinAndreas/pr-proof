@@ -1,13 +1,22 @@
+import { mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import * as path from "node:path";
 import * as cdk from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, it } from "vitest";
 import { PrProofStack } from "../lib/pr-proof-stack.js";
+
+// Synthesize against a stub Lambda bundle so these tests don't depend on
+// `pnpm build` having produced api/dist first (CI runs unit tests before build).
+const stubApiDistPath = mkdtempSync(path.join(tmpdir(), "pr-proof-api-dist-"));
+writeFileSync(path.join(stubApiDistPath, "lambda.js"), "exports.handler = async () => ({});\n");
 
 describe("PrProofStack", () => {
   it("provisions free-tier serverless API, DynamoDB table, S3 bucket, and CloudFront distribution", () => {
     const app = new cdk.App();
     const stack = new PrProofStack(app, "TestPrProofStack", {
       deployDashboardAssets: false,
+      apiDistPath: stubApiDistPath,
     });
     const template = Template.fromStack(stack);
 
@@ -57,6 +66,7 @@ describe("PrProofStack", () => {
       hostedZoneId: "Z1234567890ABC",
       hostedZoneName: "florinandreas.com",
       deployDashboardAssets: false,
+      apiDistPath: stubApiDistPath,
     });
     const template = Template.fromStack(stack);
 
