@@ -46,6 +46,14 @@ jobs:
       - name: Build all workspaces
         run: pnpm build
 
+      - name: Check committed action bundle is up to date
+        run: |
+          if ! git diff --quiet -- action/dist/index.cjs; then
+            echo "::error file=action/dist/index.cjs::action/dist/index.cjs is out of date. Run 'pnpm --filter @pr-proof/shared build && pnpm --filter @pr-proof/action build' and commit the result."
+            git diff --stat -- action/dist/index.cjs
+            exit 1
+          fi
+
       - name: Synthesize CDK stack
         run: pnpm cdk:synth
 

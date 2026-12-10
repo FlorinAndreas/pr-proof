@@ -3,6 +3,9 @@ node_modules/
 
 # Build outputs
 dist/
+# The action bundle is committed so `uses: FlorinAndreas/pr-proof@v1` works without a build step
+!action/dist/
+action/dist/*.map
 *.tsbuildinfo
 
 # AWS CDK

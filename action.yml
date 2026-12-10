@@ -1,5 +1,5 @@
 name: "pr-proof"
-description: "Run configurable verification checks on a pull request and post a single sticky evidence report comment."
+description: "Run the lint, test and build commands from .pr-proof.yml on each pull request and post one sticky evidence report."
 author: "Florin Andreas"
 
 branding:
@@ -16,7 +16,7 @@ inputs:
     required: false
     default: "${{ github.token }}"
   api-url:
-    description: "Optional base URL of the pr-proof API (for example, https://api.proof.florinandreas.com) to persist verification reports."
+    description: "Optional base URL of a pr-proof API (for example, https://<api-id>.execute-api.<region>.amazonaws.com). When set with api-key, each report is stored there."
     required: false
     default: ""
   api-key:

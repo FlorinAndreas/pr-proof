@@ -53,18 +53,18 @@ checks:
 
 Each check supports:
 
-| Field | Required | Default | Description |
-| :--- | :--- | :--- | :--- |
-| `name` | Yes | — | Unique human-readable label shown in the PR table and dashboard. |
-| `command` | Yes | — | Shell command executed for this check. |
-| `required` | No | `true` | If `false`, failures are reported without failing the PR verification. |
-| `timeoutSec` | No | `defaultTimeoutSec` (`300`) | Per-check timeout in seconds (1–3600). |
-| `workingDirectory` | No | repo root | Relative directory in which to run the command. |
-| `env` | No | `{}` | Extra environment variables for the command. |
+| Field              | Required | Default                     | Description                                                            |
+| :----------------- | :------- | :-------------------------- | :--------------------------------------------------------------------- |
+| `name`             | Yes      | —                           | Unique human-readable label shown in the PR table and dashboard.       |
+| `command`          | Yes      | —                           | Shell command executed for this check.                                 |
+| `required`         | No       | `true`                      | If `false`, failures are reported without failing the PR verification. |
+| `timeoutSec`       | No       | `defaultTimeoutSec` (`300`) | Per-check timeout in seconds (1–3600).                                 |
+| `workingDirectory` | No       | repo root                   | Relative directory in which to run the command.                        |
+| `env`              | No       | `{}`                        | Extra environment variables for the command.                           |
 
 ### 2. Add a GitHub Actions workflow
 
-Create `.github/workflows/pr-proof.yml`:
+Create `.github/workflows/pr-proof.yml`. The action runs your check commands in the job's workspace, so install your toolchain and dependencies before it (this example uses npm; swap in pnpm, yarn or anything else):
 
 ```yaml
 name: pr-proof
@@ -82,27 +82,67 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: npm
+      - run: npm ci
 
       - name: Run pr-proof checks
-        uses: florinandreas/pr-proof@v1
+        uses: FlorinAndreas/pr-proof@v1
         with:
-          config-path: .pr-proof.yml
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          # Optional: omit these three lines if you only want sticky PR comments
+          # Optional: remove these three lines if you only want the PR comment
           api-url: ${{ vars.PR_PROOF_API_URL }}
           api-key: ${{ secrets.PR_PROOF_API_KEY }}
           dashboard-url: ${{ vars.PR_PROOF_DASHBOARD_URL }}
 ```
 
-All inputs and outputs are documented in [`action.yml`](action.yml).
+`pull-requests: write` is needed so the action can create and update its sticky comment.
+
+### 3. (Optional) Store reports and link to a dashboard
+
+To keep a history of runs, deploy the API and dashboard (see [AWS Deployment Guide](#aws-deployment-guide-cdk)) and set these on the repository (**Settings → Secrets and variables → Actions**):
+
+| Name                     | Kind     | Value                                                       |
+| :----------------------- | :------- | :---------------------------------------------------------- |
+| `PR_PROOF_API_KEY`       | Secret   | API key sent as `x-api-key` on `POST /reports`              |
+| `PR_PROOF_API_URL`       | Variable | Base URL of the API (the `ApiUrl` stack output)             |
+| `PR_PROOF_DASHBOARD_URL` | Variable | Base URL of the dashboard (the `DashboardUrl` stack output) |
+
+With the CLI: `gh secret set PR_PROOF_API_KEY`, `gh variable set PR_PROOF_API_URL --body <url>`, `gh variable set PR_PROOF_DASHBOARD_URL --body <url>`.
+
+If `api-url` is empty, nothing is sent anywhere: the action only posts the PR comment and the job summary.
+
+### Inputs
+
+| Input               | Default               | Description                                                                                |
+| :------------------ | :-------------------- | :----------------------------------------------------------------------------------------- |
+| `config-path`       | `.pr-proof.yml`       | Path to the config file, relative to the repo root.                                        |
+| `github-token`      | `${{ github.token }}` | Token used to create or update the PR comment.                                             |
+| `api-url`           | `""`                  | Base URL of a pr-proof API. When set with `api-key`, the report is stored there.           |
+| `api-key`           | `""`                  | Sent in the `x-api-key` header. Keep it in a secret.                                       |
+| `dashboard-url`     | `""`                  | Adds a link from the PR comment to the stored report.                                      |
+| `comment-on-pr`     | `true`                | Post or update the sticky PR comment.                                                      |
+| `fail-on-error`     | `true`                | Fail the step when a required check fails or times out.                                    |
+| `fail-on-api-error` | `false`               | Fail the step when the API upload fails.                                                   |
+| `dry-run`           | `false`               | Run checks and write outputs and the job summary, but skip the comment and the API upload. |
+
+### Outputs
+
+| Output              | Description                                              |
+| :------------------ | :------------------------------------------------------- |
+| `status`            | `passed` or `failed`.                                    |
+| `passed-count`      | Number of checks that passed.                            |
+| `failed-count`      | Number of checks that failed or timed out.               |
+| `total-duration-ms` | Combined duration of all checks in milliseconds.         |
+| `report-json`       | The report as JSON.                                      |
+| `report-markdown`   | The rendered markdown report.                            |
+| `report-id`         | Report ID returned by the API, when the upload succeeds. |
+
+### Versioning
+
+`@v1` follows the latest `v1.x.y` release. Pin a full tag such as `@v1.0.0` or a commit SHA if you want a fixed version. See [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Local Demo Instructions
 
@@ -225,6 +265,7 @@ pr-proof/
 ├── .pr-proof.yml           # Dogfood config verified on PRs to this repo
 ├── shared/                 # Shared Zod schemas, types, duration & pass-rate helpers
 ├── action/                 # GitHub Action source, check runner, markdown builder, local CLI
+│   └── dist/index.cjs      # Committed esbuild bundle that action.yml runs
 ├── api/                    # Lambda HTTP API handler, DynamoDB store, local in-memory server
 ├── dashboard/              # React + TypeScript + Vite + React Query UI & Playwright tests
 ├── infra/                  # AWS CDK v2 TypeScript stack and assertion tests
@@ -239,6 +280,7 @@ pnpm lint          # ESLint across all workspaces
 pnpm typecheck     # TypeScript strict check across all workspaces
 pnpm test:unit     # Vitest unit tests (shared, action, api, infra)
 pnpm build         # Build shared, bundle action & api with esbuild, build dashboard & infra
+                   # Commit action/dist/index.cjs after changing action/ or shared/ (CI checks it)
 pnpm test:e2e      # Playwright E2E suite (desktop + mobile) against dashboard demo mode
 pnpm cdk:synth     # Synthesize the CloudFormation template
 ```
