@@ -71,7 +71,7 @@ export class PrProofStack extends cdk.Stack {
     });
 
     this.apiFunction = new lambda.Function(this, "ApiFunction", {
-      runtime: lambda.Runtime.NODEJS_22_X,
+      runtime: lambda.Runtime.NODEJS_24_X,
       architecture: lambda.Architecture.ARM_64,
       handler: "lambda.handler",
       code: lambda.Code.fromAsset(apiDistPath),
