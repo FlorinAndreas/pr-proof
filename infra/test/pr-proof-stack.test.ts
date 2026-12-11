@@ -29,7 +29,7 @@ describe("PrProofStack", () => {
     });
 
     template.hasResourceProperties("AWS::Lambda::Function", {
-      Runtime: "nodejs22.x",
+      Runtime: "nodejs24.x",
       Architectures: ["arm64"],
       MemorySize: 256,
       Handler: "lambda.handler",
